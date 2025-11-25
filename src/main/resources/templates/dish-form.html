@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <title>Dish Form</title>
+    <style>
+        body { width: 600px; margin: auto; font-family: Arial, sans-serif; }
+        form { margin-top: 20px; }
+        label { display: block; margin-top: 10px; }
+        input[type="text"], input[type="number"] { width: 100%; padding: 6px; box-sizing: border-box; }
+        .buttons { margin-top: 12px; }
+    </style>
+</head>
+<body>
+<h1 th:text="${dish.id} != null ? 'Edit Dish' : 'Add New Dish'"></h1>
+
+<form th:action="${dish.id} != null ? @{/dishes/edit/{id}(id=${dish.id})} : @{/dishes/add}" method="post">
+    <label>Dish ID (string):
+        <input type="text" name="dishId" th:value="${dish.dishId}" required />
+    </label>
+
+    <label>Name:
+        <input type="text" name="name" th:value="${dish.name}" required />
+    </label>
+
+    <label>Cuisine:
+        <input type="text" name="cuisine" th:value="${dish.cuisine}" required />
+    </label>
+
+    <label>Preparation time (minutes):
+        <input type="number" name="preparationTime" th:value="${dish.preparationTime}" min="0" required />
+    </label>
+
+    <div class="buttons">
+        <button type="submit" th:text="${dish.id} != null ? 'Update' : 'Create'"></button>
+        <a href="/dishes">Cancel</a>
+    </div>
+</form>
+</body>
+</html>
