@@ -18,50 +18,53 @@ import java.io.IOException;
 
 @WebServlet(name = "ChefDetailsServlet", urlPatterns = "/chefDetails")
 public class ChefDetailsServlet extends HttpServlet {
-    private final SpringTemplateEngine templateEngine;
+
+    private final SpringTemplateEngine springTemplateEngine;
     private final ChefService chefService;
     private final DishService dishService;
 
-    public ChefDetailsServlet(SpringTemplateEngine templateEngine, ChefService chefService, DishService dishService) {
-        this.templateEngine = templateEngine;
+    public ChefDetailsServlet(SpringTemplateEngine springTemplateEngine, ChefService chefService, DishService dishService) {
+        this.springTemplateEngine = springTemplateEngine;
         this.chefService = chefService;
         this.dishService = dishService;
     }
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        IWebExchange webExchange = JakartaServletWebApplication
-                .buildApplication(getServletContext())
-                .buildExchange(request, response);
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String chefIdStr = req.getParameter("chefId");
+        String dishIdStr = req.getParameter("dishId");
 
-        long chefId = -1L;
-        try {
-            chefId = Long.parseLong(request.getParameter("chefId"));
-        } catch(Exception e) {
-            System.out.println(e.getMessage());
+        if (chefIdStr == null || dishIdStr == null || chefIdStr.isEmpty() || dishIdStr.isEmpty()) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Missing chefId or dishId");
+            return;
         }
 
-        Chef chef = chefService.findById(chefId);
-
-        WebContext context = new WebContext(webExchange);
-        context.setVariable("chefName", chef.getFirstName() + " " + chef.getLastName());
-        context.setVariable("chefBio", chef.getBio());
-        context.setVariable("dishes", chef.getDishes());
-
-        templateEngine.process("chefDetails.html", context, response.getWriter());
-    }
-
-    @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        long chefId = -1L;
         try {
-            chefId = Long.parseLong(request.getParameter("chefId"));
-        } catch (Exception e) {
-            System.out.println(e.getMessage());
+            Long chefId = Long.valueOf(chefIdStr);
+            Long dishId = Long.valueOf(dishIdStr);
+
+            Chef chef = chefService.findById(chefId);
+            Dish dish = dishService.findById(dishId);
+
+            if (chef == null || dish == null) {
+                resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Chef or Dish not found");
+                return;
+            }
+
+            dishService.update(dish.getId(), dish.getDishId(), dish.getName(), dish.getCuisine(), dish.getPreparationTime(), chefId);
+
+            IWebExchange webExchange = JakartaServletWebApplication
+                    .buildApplication(getServletContext())
+                    .buildExchange(req, resp);
+
+            WebContext context = new WebContext(webExchange);
+            context.setVariable("chef", chef);
+            context.setVariable("dishes", dishService.listDishesByChef(chefId));
+
+            springTemplateEngine.process("chefDetails.html", context, resp.getWriter());
+
+        } catch (NumberFormatException e) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid ID format");
         }
-        String dishId = request.getParameter("dishId");
-        Dish dish = dishService.findByDishId(dishId);
-        Chef chef = chefService.addDishToChef(chefId, dish.getDishId());
-        response.sendRedirect("/chefDetails?chefId=" + chef.getId());
     }
 }

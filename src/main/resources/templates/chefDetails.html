@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <title>Chef Details</title>
@@ -25,16 +25,23 @@
     </style>
 </head>
 <body>
-<!-- Dynamically display data -->
 <header>
-    <h1>Chef: <span th:text="${chefName}"></span></h1>
+    <h1>Chef: <span th:text="${chef.firstName + ' ' + chef.lastName}">Gordon Ramsay</span></h1>
 </header>
 <section>
-    <h2>Bio: <span th:text="${chefBio}"></span></h2>
+    <h2>Bio: <span th:text="${chef.bio}">World-renowned chef...</span></h2>
+
     <h2>Dishes prepared by this chef:</h2>
-    <ul th:each="dish : ${dishes}">
-        <li th:text="${dish.getName()} + '(' + ${dish.getCuisine()} + ', ' + ${dish.getPreparationTime()} + ' min)'"></li>
+    <ul>
+        <li th:each="dish : ${dishes}">
+            <span th:text="${dish.name}">Dish Name</span>
+            (<span th:text="${dish.cuisine}">Cuisine</span>,
+            <span th:text="${dish.preparationTime}">0</span> min)
+        </li>
     </ul>
 </section>
+
+<br/>
+<a href="/listChefs">Select another Chef</a> | <a href="/dishes">Back to Dishes</a>
 </body>
 </html>

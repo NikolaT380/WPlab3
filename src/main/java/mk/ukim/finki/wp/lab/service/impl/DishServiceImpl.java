@@ -1,19 +1,23 @@
 package mk.ukim.finki.wp.lab.service.impl;
 
+import mk.ukim.finki.wp.lab.model.Chef;
 import mk.ukim.finki.wp.lab.model.Dish;
+import mk.ukim.finki.wp.lab.repository.ChefRepository;
 import mk.ukim.finki.wp.lab.repository.DishRepository;
 import mk.ukim.finki.wp.lab.service.DishService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class DishServiceImpl implements DishService {
-    private final DishRepository dishRepository;
 
-    public DishServiceImpl(DishRepository dishRepository) {
+    private final DishRepository dishRepository;
+    private final ChefRepository chefRepository;
+
+    public DishServiceImpl(DishRepository dishRepository, ChefRepository chefRepository) {
         this.dishRepository = dishRepository;
+        this.chefRepository = chefRepository;
     }
 
     @Override
@@ -32,28 +36,35 @@ public class DishServiceImpl implements DishService {
     }
 
     @Override
-    public Dish create(String dishId, String name, String cuisine, int preparationTime) {
-        Dish d = new Dish(null, dishId, name, cuisine, preparationTime);
+    public Dish create(String dishId, String name, String cuisine, int preparationTime, Long chefId) {
+        Chef chef = this.chefRepository.findById(chefId)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid Chef ID"));
+        Dish d = new Dish(dishId, name, cuisine, preparationTime, chef);
         return dishRepository.save(d);
     }
 
     @Override
-    public Dish update(Long id, String dishId, String name, String cuisine, int preparationTime) {
-        Optional<Dish> existing = dishRepository.findById(id);
-        if (existing.isPresent()) {
-            Dish d = existing.get();
-            d.setDishId(dishId);
-            d.setName(name);
-            d.setCuisine(cuisine);
-            d.setPreparationTime(preparationTime);
-            return dishRepository.save(d);
-        } else {
-            return null; // caller should handle null (or throw)
-        }
+    public Dish update(Long id, String dishId, String name, String cuisine, int preparationTime, Long chefId) {
+        Dish d = this.findById(id);
+        Chef chef = this.chefRepository.findById(chefId)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid Chef ID"));
+
+        d.setDishId(dishId);
+        d.setName(name);
+        d.setCuisine(cuisine);
+        d.setPreparationTime(preparationTime);
+        d.setChef(chef);
+
+        return dishRepository.save(d);
     }
 
     @Override
     public void delete(Long id) {
         dishRepository.deleteById(id);
+    }
+
+    @Override
+    public List<Dish> listDishesByChef(Long chefId) {
+        return dishRepository.findAllByChef_Id(chefId);
     }
 }
